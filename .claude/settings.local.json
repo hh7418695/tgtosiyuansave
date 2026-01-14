@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python bot.py:*)",
+      "Bash(python get_notebook_id.py:*)"
+    ]
+  }
+}
