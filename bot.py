@@ -7,7 +7,13 @@ from telegram.ext import Application, MessageHandler, filters, ContextTypes, Com
 from telegram.constants import MessageEntityType
 from siyuan_api import SiYuanAPI
 from ai_api import AIApi
-import config
+
+# 本地开发时自动加载 .env 文件（服务器上用 docker env/export 即可）
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 # ---------- 日志（文件轮转：单文件 10MB，保留 3 个备份） ----------
 _log_dir = 'logs'
@@ -15,6 +21,7 @@ os.makedirs(_log_dir, exist_ok=True)
 
 logger = logging.getLogger('bot')
 logger.setLevel(logging.INFO)
+logger.propagate = False
 
 _formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
@@ -28,23 +35,17 @@ _console = logging.StreamHandler()
 _console.setFormatter(_formatter)
 logger.addHandler(_console)
 
-# 也把其他 logger 的输出汇集过来
-logging.getLogger().handlers.clear()
-logging.getLogger().addHandler(_rotating)
-logging.getLogger().addHandler(_console)
-logging.getLogger().setLevel(logging.INFO)
-
 # ---------- 初始化思源笔记 API ----------
 siyuan = SiYuanAPI(
-    api_url=config.SIYUAN_API_URL,
-    api_token=config.SIYUAN_API_TOKEN,
-    notebook_id=config.NOTEBOOK_ID
+    api_url=os.getenv('SIYUAN_API_URL', ''),
+    api_token=os.getenv('SIYUAN_API_TOKEN', ''),
+    notebook_id=os.getenv('NOTEBOOK_ID', '')
 )
 
 # ---------- 初始化 AI API（可选） ----------
-_ai_available = all(getattr(config, k, '') and not getattr(config, k, '').startswith('your_')
-                    for k in ('AI_API_URL', 'AI_API_KEY', 'AI_MODEL'))
-ai_api = AIApi(config.AI_API_URL, config.AI_API_KEY, config.AI_MODEL) if _ai_available else None
+_ai_keys = ['AI_API_URL', 'AI_API_KEY', 'AI_MODEL']
+_ai_available = all(os.getenv(k, '') and not os.getenv(k, '').startswith('your_') for k in _ai_keys)
+ai_api = AIApi(os.getenv('AI_API_URL', ''), os.getenv('AI_API_KEY', ''), os.getenv('AI_MODEL', '')) if _ai_available else None
 if _ai_available:
     logger.info("AI 标题生成已启用")
 else:
@@ -52,7 +53,7 @@ else:
 
 # ---------- 用户白名单 ----------
 _ALLOWED_IDS: set = set()
-_raw_ids = getattr(config, 'ALLOWED_USER_IDS', '')
+_raw_ids = os.getenv('ALLOWED_USER_IDS', '')
 if _raw_ids and not _raw_ids.startswith('your_'):
     for uid in str(_raw_ids).split(','):
         uid = uid.strip()
@@ -66,6 +67,8 @@ else:
 # ---------- 临时目录 ----------
 TEMP_DIR = './temp_images'
 os.makedirs(TEMP_DIR, exist_ok=True)
+
+_DOC_PATH = os.getenv('DOCUMENT_PATH', '/Telegram消息')
 
 # ---------- 多图合并（asyncio 单线程串行投递，同 chat 天然安全） ----------
 _pending_groups: dict = {}
@@ -144,9 +147,9 @@ def _build_status_text() -> str:
     lines = [
         "📊 **Bot 状态**",
         "",
-        f"• SiYuan: {config.SIYUAN_API_URL}",
-        f"• 笔记本: {config.NOTEBOOK_ID}",
-        f"• 存放路径: {config.DOCUMENT_PATH}",
+        f"• SiYuan: {os.getenv('SIYUAN_API_URL', '')}",
+        f"• 笔记本: {os.getenv('NOTEBOOK_ID', '')}",
+        f"• 存放路径: {os.getenv('DOCUMENT_PATH', '/')}",
         f"• AI 标题: {'启用' if ai_api else '关闭'}",
         f"• 白名单: {f'{len(_ALLOWED_IDS)} 个用户' if _ALLOWED_IDS else '关闭'}",
     ]
@@ -177,12 +180,11 @@ async def _flush_media_group(media_group_id: str):
         logger.info(f"媒体组 {media_group_id}: {len(file_paths)} 个文件, 标题={title}")
 
         success = siyuan.create_message_document(
-            doc_path_prefix=config.DOCUMENT_PATH,
+            doc_path_prefix=_DOC_PATH,
             title=title,
             text=text,
             image_paths=file_paths if file_paths else None
         )
-
         if success:
             await message.reply_text(f"✅ 已保存为新文档\n标题: {title}")
         else:
@@ -291,7 +293,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         # 保存
         success = siyuan.create_message_document(
-            doc_path_prefix=config.DOCUMENT_PATH,
+            doc_path_prefix=_DOC_PATH,
             title=title,
             text=text_content,
             image_paths=file_paths if file_paths else None
@@ -356,7 +358,12 @@ async def status_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------- 入口 ----------
 
 def main():
-    application = Application.builder().token(config.TELEGRAM_BOT_TOKEN).build()
+    token = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    if not token or token.startswith('your_'):
+        print('❌ 未检测到 TELEGRAM_BOT_TOKEN。请创建 .env 文件：')
+        print('   cp .env.example .env && nano .env')
+        return
+    application = Application.builder().token(token).build()
 
     application.add_handler(MessageHandler(
         (filters.TEXT | filters.PHOTO | filters.Document.ALL) & ~filters.COMMAND,
@@ -367,7 +374,7 @@ def main():
     application.add_handler(CommandHandler("status", status_command))
 
     logger.info("Bot 启动中...")
-    logger.info(f"文档存放位置: {config.NOTEBOOK_ID}{config.DOCUMENT_PATH}")
+    logger.info(f"文档存放位置: {os.getenv('NOTEBOOK_ID', '')}{_DOC_PATH}")
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 
