@@ -28,14 +28,12 @@
 git clone <repo-url> && cd tgtosiyuansave
 ```
 
-### 2. 创建配置文件
+### 2. 创建环境文件
 
 ```bash
-cp config.example.py config.py
-nano config.py  # 填入真实配置
+cp .env.example .env
+nano .env  # 填入真实配置
 ```
-
-**注意：** 如果 Bot 和思源笔记在同一台服务器，`SIYUAN_API_URL` 用 `http://127.0.0.1:6806` 即可（Docker 使用 host 网络模式）。
 
 ### 3. 启动
 
@@ -63,8 +61,11 @@ git pull && docker compose up -d --build
 # 1. 安装依赖
 pip install -r requirements.txt
 
-# 2. 配置
-cp config.example.py config.py && nano config.py
+# 2. 配置环境变量
+cp .env.example .env && nano .env
+# 或直接 export 环境变量：
+# export TELEGRAM_BOT_TOKEN=123456789:ABC...
+# ...
 
 # 3. 安装 systemd 服务
 sudo cp telegram-siyuan-bot.service /etc/systemd/system/
@@ -79,7 +80,7 @@ sudo systemctl status telegram-siyuan-bot@$USER
 
 ```bash
 pip install -r requirements.txt
-cp config.example.py config.py  # 编辑填入真实信息
+cp .env.example .env && nano .env  # 填入真实信息
 python bot.py
 ```
 
@@ -87,19 +88,21 @@ python bot.py
 
 ## 配置说明
 
-```python
+`.env` 文件格式：
+
+```env
 # 必填
-TELEGRAM_BOT_TOKEN = "123456789:ABC..."      # @BotFather 获取
-SIYUAN_API_URL = "http://127.0.0.1:6806"     # 思源笔记 API 地址
-SIYUAN_API_TOKEN = "your_token"              # 思源笔记设置 → 关于 → API Token
-NOTEBOOK_ID = "20240101000000-xxxxx"         # 运行 python get_notebook_id.py 查看
-DOCUMENT_PATH = "/Telegram消息"               # 文档存放文件夹
+TELEGRAM_BOT_TOKEN=123456789:ABC...      # @BotFather 获取
+SIYUAN_API_URL=http://127.0.0.1:6806     # 思源笔记 API 地址
+SIYUAN_API_TOKEN=your_token              # 思源笔记设置 → 关于 → API Token
+NOTEBOOK_ID=20240101000000-xxxxx         # 运行 python get_notebook_id.py 查看
+DOCUMENT_PATH=/Telegram消息               # 文档存放文件夹
 
 # 可选
-ALLOWED_USER_IDS = "123456789"               # 白名单，逗号分隔。不配置则允许所有用户
-AI_API_URL = "https://api.openai.com/v1/..." # AI 标题生成（不配置则取前20字）
-AI_API_KEY = "sk-..."
-AI_MODEL = "gpt-4o-mini"
+ALLOWED_USER_IDS=123456789               # 白名单，逗号分隔。不配置则允许所有用户
+AI_API_URL=https://api.openai.com/v1/... # AI 标题生成（不配置则取前20字）
+AI_API_KEY=sk-...
+AI_MODEL=gpt-4o-mini
 ```
 
 ### 获取 Telegram Bot Token
@@ -110,6 +113,7 @@ AI_MODEL = "gpt-4o-mini"
 ### 获取思源笔记本 ID
 
 ```bash
+# 先在 .env 中配好 SIYUAN_API_URL 和 SIYUAN_API_TOKEN，然后运行：
 python get_notebook_id.py
 ```
 
@@ -134,7 +138,7 @@ python get_notebook_id.py
 ├── siyuan_api.py             # 思源笔记 API 封装
 ├── ai_api.py                 # AI 标题生成
 ├── get_notebook_id.py        # 获取笔记本 ID 工具
-├── config.example.py         # 配置模板
+├── .env.example              # 环境变量模板
 ├── requirements.txt          # Python 依赖
 ├── Dockerfile                # Docker 镜像
 ├── docker-compose.yml        # Docker 部署
@@ -145,8 +149,8 @@ python get_notebook_id.py
 ## 故障排除
 
 ### Bot 不响应
-- 检查 Telegram Bot Token 是否正确
-- 确认服务器能访问 Telegram API（无需额外代理）
+- 检查 `.env` 中 TELEGRAM_BOT_TOKEN 是否正确
+- 确认服务器能访问 Telegram API
 
 ### 保存到思源失败
 - 确认思源笔记正在运行且 API 已开启
@@ -159,7 +163,7 @@ python get_notebook_id.py
 
 ## 技术栈
 
-- `python-telegram-bot` · `requests` · 思源笔记 API · OpenAI 兼容 API（可选）
+- `python-telegram-bot` · `requests` · `python-dotenv` · 思源笔记 API · OpenAI 兼容 API（可选）
 
 ## 许可证
 
