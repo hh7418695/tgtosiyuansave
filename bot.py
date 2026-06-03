@@ -38,8 +38,7 @@ logger.addHandler(_console)
 # ---------- 初始化思源笔记 API ----------
 siyuan = SiYuanAPI(
     api_url=os.getenv('SIYUAN_API_URL', ''),
-    api_token=os.getenv('SIYUAN_API_TOKEN', ''),
-    notebook_id=os.getenv('NOTEBOOK_ID', '')
+    api_token=os.getenv('SIYUAN_API_TOKEN', '')
 )
 
 # ---------- 初始化 AI API（可选） ----------
@@ -68,7 +67,7 @@ else:
 TEMP_DIR = './temp_images'
 os.makedirs(TEMP_DIR, exist_ok=True)
 
-_DOC_PATH = os.getenv('DOCUMENT_PATH', '/Telegram消息')
+_DOC_ID = os.getenv('DOCUMENT_ID', '')
 
 # ---------- 多图合并（asyncio 单线程串行投递，同 chat 天然安全） ----------
 _pending_groups: dict = {}
@@ -148,8 +147,7 @@ def _build_status_text() -> str:
         "📊 **Bot 状态**",
         "",
         f"• SiYuan: {os.getenv('SIYUAN_API_URL', '')}",
-        f"• 笔记本: {os.getenv('NOTEBOOK_ID', '')}",
-        f"• 存放路径: {os.getenv('DOCUMENT_PATH', '/')}",
+        f"• 目标笔记: {os.getenv('DOCUMENT_ID', '')}",
         f"• AI 标题: {'启用' if ai_api else '关闭'}",
         f"• 白名单: {f'{len(_ALLOWED_IDS)} 个用户' if _ALLOWED_IDS else '关闭'}",
     ]
@@ -180,7 +178,7 @@ async def _flush_media_group(media_group_id: str):
         logger.info(f"媒体组 {media_group_id}: {len(file_paths)} 个文件, 标题={title}")
 
         success = siyuan.create_message_document(
-            doc_path_prefix=_DOC_PATH,
+            parent_doc_id=_DOC_ID,
             title=title,
             text=text,
             image_paths=file_paths if file_paths else None
@@ -293,7 +291,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         # 保存
         success = siyuan.create_message_document(
-            doc_path_prefix=_DOC_PATH,
+            parent_doc_id=_DOC_ID,
             title=title,
             text=text_content,
             image_paths=file_paths if file_paths else None
@@ -374,7 +372,7 @@ def main():
     application.add_handler(CommandHandler("status", status_command))
 
     logger.info("Bot 启动中...")
-    logger.info(f"文档存放位置: {os.getenv('NOTEBOOK_ID', '')}{_DOC_PATH}")
+    logger.info(f"目标笔记: {_DOC_ID}")
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 

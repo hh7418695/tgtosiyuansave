@@ -95,8 +95,7 @@ python bot.py
 TELEGRAM_BOT_TOKEN=123456789:ABC...      # @BotFather 获取
 SIYUAN_API_URL=http://127.0.0.1:6806     # 思源笔记 API 地址
 SIYUAN_API_TOKEN=your_token              # 思源笔记设置 → 关于 → API Token
-NOTEBOOK_ID=20240101000000-xxxxx         # 运行 python get_notebook_id.py 查看
-DOCUMENT_PATH=/Telegram消息               # 文档存放文件夹
+DOCUMENT_ID=20240101000000-xxxxx         # 目标笔记 ID（右键笔记 → 属性复制）
 
 # 可选
 ALLOWED_USER_IDS=123456789               # 白名单，逗号分隔。不配置则允许所有用户
@@ -110,14 +109,9 @@ AI_MODEL=gpt-4o-mini
 1. Telegram 搜索 `@BotFather` → 发送 `/newbot`
 2. 设置名称和用户名 → 获得 Token
 
-### 获取思源笔记本 ID
+### 获取目标笔记 ID
 
-```bash
-# 先在 .env 中配好 SIYUAN_API_URL 和 SIYUAN_API_TOKEN，然后运行：
-python get_notebook_id.py
-```
-
-或右键笔记本 → 属性查看。
+右键目标笔记 → 属性 → 复制 ID，填入 `.env` 的 `DOCUMENT_ID`。
 
 ---
 
