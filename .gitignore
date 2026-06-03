@@ -14,6 +14,7 @@ config.py
 
 # 临时文件
 temp_images/
+logs/
 *.log
 
 # IDE
@@ -22,6 +23,10 @@ temp_images/
 *.swp
 *.swo
 *~
+
+# AI tools
+.claude/
+.codegraph/
 
 # OS
 .DS_Store
