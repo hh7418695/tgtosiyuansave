@@ -1,0 +1,9 @@
+services:
+  bot:
+    build: .
+    container_name: telegram-siyuan-bot
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./config.py:/app/config.py:ro
+      - ./logs:/app/logs
