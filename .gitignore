@@ -9,8 +9,8 @@ venv/
 ENV/
 .venv
 
-# 配置文件
-config.py
+# 环境文件（包含真实密钥，勿提交）
+.env
 
 # 临时文件
 temp_images/
@@ -23,10 +23,6 @@ logs/
 *.swp
 *.swo
 *~
-
-# AI tools
-.claude/
-.codegraph/
 
 # OS
 .DS_Store
