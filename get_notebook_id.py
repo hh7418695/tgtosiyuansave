@@ -15,7 +15,7 @@ def get_notebooks():
     }
 
     try:
-        response = requests.post(url, headers=headers, json={})
+        response = requests.post(url, headers=headers, json={}, timeout=30)
         response.raise_for_status()
         result = response.json()
 

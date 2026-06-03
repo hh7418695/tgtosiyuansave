@@ -34,7 +34,7 @@ class AIApi:
         try:
             # 构建提示词
             image_info = "（包含图片）" if has_images else ""
-            prompt = f"""请用一句话总结以下内容的主题，要求简洁明了，不超过20个字：
+            prompt = f"""请用一句话总结以下内容的主题，要求简洁明了，不超过10个字：
 
 {content[:500]}{image_info}
 
@@ -65,42 +65,28 @@ class AIApi:
 
             # 提取生成的标题
             if "choices" in result and len(result["choices"]) > 0:
-                title = result["choices"][0]["message"]["content"].strip()
-                # 移除可能的引号
+                title = result["choices"][0].get("message", {}).get("content", "").strip()
                 title = title.strip('"').strip("'").strip("：").strip(":")
+                if not title:
+                    logger.warning("AI 返回空标题，使用默认标题")
+                    return self._get_default_title(content)
                 logger.info(f"AI 生成标题: {title}")
                 return title
             else:
                 logger.warning("AI API 返回格式异常")
-                return self._get_default_title(content, has_images)
+                return self._get_default_title(content)
 
-        except requests.exceptions.Timeout:
-            logger.error("AI API 请求超时")
-            return self._get_default_title(content, has_images)
-        except requests.exceptions.RequestException as e:
-            logger.error(f"AI API 请求失败: {e}")
-            return self._get_default_title(content, has_images)
         except Exception as e:
-            logger.error(f"生成标题时出错: {e}")
-            return self._get_default_title(content, has_images)
+            logger.error(f"AI API 请求失败: {e}")
+            return self._get_default_title(content)
 
-    def _get_default_title(self, content: str, has_images: bool) -> str:
-        """
-        生成默认标题
-
-        Args:
-            content: 消息内容
-            has_images: 是否包含图片
-
-        Returns:
-            默认标题
-        """
-        # 取前20个字作为标题
+    def _get_default_title(self, content: str) -> str:
+        """生成默认标题"""
+        content = content.strip() if content else ""
         if content:
             title = content[:20].replace('\n', ' ').strip()
             if len(content) > 20:
                 title += "..."
         else:
-            title = "图片消息" if has_images else "空消息"
-
+            title = "无内容消息"
         return title
